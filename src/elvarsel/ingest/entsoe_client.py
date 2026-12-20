@@ -1,5 +1,5 @@
 """ENTSO-E Transparency Platform client: day-ahead price, actual load, and the
-day-ahead fundamentals (load forecast, wind + solar forecast) per bidding zone.
+day-ahead load forecast per bidding zone.
 
 Wraps entsoe-py's EntsoePandasClient. Needs ENTSOE_API_TOKEN; callers should
 skip gracefully when it is unset (see run.py).
@@ -23,9 +23,6 @@ def _client():
     from entsoe import EntsoePandasClient  # imported lazily so Elpris works without the dep configured
 
     return EntsoePandasClient(api_key=config.ENTSOE_API_TOKEN)
-
-
-FUNDAMENTALS: tuple[str, ...] = ("load_forecast_mw", "wind_forecast_mw", "solar_forecast_mw")
 
 
 def fetch(zone: str, day: dt.date) -> pd.DataFrame:
@@ -62,32 +59,17 @@ def fetch_range(zone: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFra
 
 
 def fetch_fundamentals_range(zone: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
-    """Day-ahead load forecast and wind (on+offshore) / solar forecasts, MW.
-
-    A zone that publishes no wind or solar forecast just lacks that metric.
-    """
+    """Day-ahead load forecast, MW. ENTSO-E's wind and solar forecasts are left out: they
+    arrive after the gate, so the model can't use them, and they filled the free database."""
     from entsoe.exceptions import NoMatchingDataError
 
     client = _client()
     area = config.ZONES[zone].entsoe_area
-    frames = []
     try:
-        frames.append(_long(client.query_load_forecast(area, start=start, end=end).iloc[:, 0], zone,
-                            "load_forecast_mw"))
+        load = client.query_load_forecast(area, start=start, end=end).iloc[:, 0]
     except NoMatchingDataError:
-        pass
-    try:
-        ws = client.query_wind_and_solar_forecast(area, start=start, end=end)
-        wind = ws.filter(like="Wind").sum(axis=1, min_count=1).dropna()
-        if not wind.empty:
-            frames.append(_long(wind, zone, "wind_forecast_mw"))
-        if "Solar" in ws:
-            frames.append(_long(ws["Solar"].dropna(), zone, "solar_forecast_mw"))
-    except NoMatchingDataError:
-        pass
-    if not frames:
         return pd.DataFrame(columns=["time_start", "zone", "metric", "value"])
-    return _trim(pd.concat(frames, ignore_index=True), end.tz_convert("UTC"))
+    return _trim(_long(load, zone, "load_forecast_mw"), end.tz_convert("UTC"))
 
 
 # Actual generation by source, grouped for the dashboard's energy filter.

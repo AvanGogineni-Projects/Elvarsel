@@ -56,7 +56,7 @@ uvicorn elvarsel.api.main:app --reload     # :8000, CORS open
 python -m elvarsel.ingest.run --source all
 python -m elvarsel.ingest.run --source elpris --start 2026-10-01 --end 2026-11-05
 python -m elvarsel.ingest.backfill --years 2      # history -> DB, hourly, resumable
-python -m elvarsel.ingest.backfill --years 2 --fundamentals   # load/wind/solar forecasts
+python -m elvarsel.ingest.backfill --years 2 --fundamentals   # day-ahead load forecast
 python -m elvarsel.ingest.backfill --years 2 --nwp            # Open-Meteo wind/temp
 python -m elvarsel.ingest.backfill --years 0.25 --generation  # ~90 days of generation by source
 python -m elvarsel.daily                          # what the GitHub Action runs (09:37 UTC, 10:23 backup)
@@ -86,7 +86,7 @@ cd frontend && npm install && npm run dev      # :5173, see frontend/README.md
   engine per call — the session pooler caps at 15 clients and a per-call pool
   exhausts it (`EMAXCONNSESSION` 500s).
 - **Tables:** `raw_price`, `raw_entsoe` (metrics: price, `load_mw`,
-  `load/wind/solar_forecast_mw`, and actual generation `gen_<source>_mw` for
+  `load_forecast_mw`, and actual generation `gen_<source>_mw` for
   `config.SOURCES` = hydro, wind, solar, nuclear, fossil, bio_other: realized,
   for the dashboard's energy view only, never a model input), `raw_nwp` (Open-Meteo wind/temp per zone +
   zone `NORDIC` = system wind; created on first write), `raw_weather`,
@@ -116,7 +116,7 @@ cd frontend && npm install && npm run dev      # :5173, see frontend/README.md
   forecast time (the ~12:00 CET gate on D-1). Prices: same-hour lags ≥24h and
   D-1 daily stats (all of D-1 is known). Actual load: lags ≥48h only (D-1
   afternoon isn't published at the gate). Fundamentals: ENTSO-E day-ahead
-  *load* forecast only. Wind/solar forecasts are stored but must NOT be
+  *load* forecast only. Wind/solar forecasts are not stored and must NOT be
   features: they're due 18:00 D-1, after the gate (enforced by a test).
   Weather: Open-Meteo "previous_day2" NWP (issued ≥48h ahead, so before the
   gate for every hour of D). SMHI is ingested but unused (no history). The

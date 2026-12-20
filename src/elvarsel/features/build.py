@@ -11,7 +11,7 @@ Day-ahead prices for day D are set at the ~12:00 CET gate on D-1, so:
   - actual load: only up to ~D-1 morning is published at the gate, so load uses
     lags >= 48h and the D-2 daily mean (a 24h load lag would leak post-gate hours);
   - fundamentals: ENTSO-E's day-ahead *load forecast* for the target hour (due 2h
-    before the gate). Wind/solar day-ahead forecasts are ingested but NOT used:
+    before the gate). Wind/solar day-ahead forecasts are neither stored nor used:
     they are due by 18:00 D-1 — after the gate — and for SE/DK/FI they are not
     yet published at the gate in practice, so using them would leak;
   - weather uses only SMHI snapshots issued at/before that gate (see _da_cutoff).

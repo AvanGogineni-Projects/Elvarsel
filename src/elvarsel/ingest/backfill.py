@@ -2,7 +2,7 @@
 
     python -m elvarsel.ingest.backfill --years 2
     python -m elvarsel.ingest.backfill --zones NO1 DK1 --start 2025-01-01
-    python -m elvarsel.ingest.backfill --years 2 --fundamentals   # load/wind/solar forecasts
+    python -m elvarsel.ingest.backfill --years 2 --fundamentals   # day-ahead load forecast
     python -m elvarsel.ingest.backfill --years 2 --nwp            # Open-Meteo wind/temp (all zones)
     python -m elvarsel.ingest.backfill --years 0.25 --generation  # ~90 days of generation by source
 
@@ -50,7 +50,7 @@ def months_newest_first(start: pd.Timestamp, end: pd.Timestamp) -> list[tuple[pd
 
 
 def backfill_entsoe(zone: str, start: pd.Timestamp, end: pd.Timestamp, *, fundamentals: bool = False) -> int:
-    """Price + load, or (fundamentals=True) the day-ahead load/wind/solar forecasts.
+    """Price + load, or (fundamentals=True) the day-ahead load forecast.
     Each kind resumes from its own earliest stored row."""
     fetch, metric, tag = (
         (entsoe_client.fetch_fundamentals_range, "load_forecast_mw", "fundamentals")
@@ -130,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--years", type=float, default=2.0, help="how far back from --end")
     p.add_argument("--start", type=dt.date.fromisoformat, default=None, help="overrides --years")
     p.add_argument("--end", type=dt.date.fromisoformat, default=dt.date.today())
-    p.add_argument("--fundamentals", action="store_true", help="backfill load/wind/solar forecasts only")
+    p.add_argument("--fundamentals", action="store_true", help="backfill the day-ahead load forecast only")
     p.add_argument("--nwp", action="store_true", help="backfill Open-Meteo wind/temperature only")
     p.add_argument("--generation", action="store_true", help="backfill actual generation by source only")
     args = p.parse_args(argv)
